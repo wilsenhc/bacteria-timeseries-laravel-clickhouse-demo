@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperBacteriaObservation
  */
 #[Fillable(['observation_id', 'sample_id', 'observed_at', 'bacteria_id', 'growth_level', 'count'])]
 class BacteriaObservation extends Model
@@ -32,6 +34,7 @@ class BacteriaObservation extends Model
      *
      * @return array<string, string>
      */
+    #[\Override]
     protected function casts(): array
     {
         return [
@@ -45,6 +48,7 @@ class BacteriaObservation extends Model
     /**
      * Mirror the parent observation's sample and time for the state index.
      */
+    #[\Override]
     protected static function booted(): void
     {
         static::creating(function (BacteriaObservation $observation): void {
@@ -54,8 +58,8 @@ class BacteriaObservation extends Model
 
             $parent = $observation->observation;
 
-            $observation->sample_id ??= $parent?->sample_id;
-            $observation->observed_at ??= $parent?->observed_at;
+            $observation->sample_id ??= $parent->sample_id;
+            $observation->observed_at ??= $parent->observed_at;
         });
     }
 

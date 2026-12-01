@@ -16,7 +16,7 @@ class StoreLabRequest extends FormRequest
     {
         $organization = $this->organization();
 
-        return $organization !== null
+        return $organization instanceof Organization
             && $this->user()->can('create', [Lab::class, $organization]);
     }
 

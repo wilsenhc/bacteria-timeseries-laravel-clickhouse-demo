@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string $timezone
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperOrganization
  */
 #[Fillable(['name', 'address', 'timezone'])]
 class Organization extends Model

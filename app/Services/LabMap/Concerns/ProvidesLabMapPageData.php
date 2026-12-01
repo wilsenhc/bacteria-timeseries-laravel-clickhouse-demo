@@ -132,7 +132,7 @@ trait ProvidesLabMapPageData
      */
     public function summariesForSamples(Lab $lab, CarbonImmutable $weekEnd, array $sampleIds): array
     {
-        $sampleIds = array_values(array_unique(array_map('intval', $sampleIds)));
+        $sampleIds = array_values(array_unique(array_map(intval(...), $sampleIds)));
         $summaries = array_fill_keys($sampleIds, $this->emptySummary());
 
         return array_replace($summaries, $this->querySummariesForSamples($lab, $weekEnd, $sampleIds));

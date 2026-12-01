@@ -173,3 +173,26 @@ test('deleting an organization cascades to labs and samples', function () {
         ->and(Lab::query()->count())->toBe(0)
         ->and(Sample::query()->count())->toBe(0);
 });
+
+test('the organization create page renders', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('organizations.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('organizations/Create'));
+});
+
+test('the organization edit page renders for an owner', function () {
+    $user = User::factory()->create();
+    $organization = Organization::factory()->create();
+    $organization->users()->attach($user->id, ['role' => OrganizationRole::Owner->value]);
+
+    $this->actingAs($user)
+        ->get(route('organizations.edit', $organization))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('organizations/Edit')
+            ->where('organization.id', $organization->id)
+            ->where('organization.timezone', $organization->timezone));
+});

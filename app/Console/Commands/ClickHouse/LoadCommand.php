@@ -16,6 +16,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 #[Signature('clickhouse:load')]
@@ -48,7 +49,7 @@ class LoadCommand extends Command
                     $this->components->info('Waiting for ClickHouse to accept connections...');
                 }
 
-                sleep(1);
+                Sleep::sleep(1);
             }
         }
 

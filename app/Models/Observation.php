@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $iso_week
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperObservation
  */
 #[Fillable(['sample_id', 'observed_at', 'iso_year', 'iso_week'])]
 class Observation extends Model
@@ -30,6 +32,7 @@ class Observation extends Model
      *
      * @return array<string, string>
      */
+    #[\Override]
     protected function casts(): array
     {
         return [
@@ -58,6 +61,7 @@ class Observation extends Model
     /**
      * Compute the ISO year and week from the observation's sample organization.
      */
+    #[\Override]
     protected static function booted(): void
     {
         static::creating(function (Observation $observation): void {

@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\DB;
  */
 class FilterSeeder extends Seeder
 {
-    private const RANDOM_SEED = 20261116;
+    private const int RANDOM_SEED = 20261116;
 
-    private const READING_PROBABILITY = 70;
+    private const int READING_PROBABILITY = 70;
 
-    private const MIN_VALUE = 0;
+    private const int MIN_VALUE = 0;
 
-    private const MAX_VALUE = 100;
+    private const int MAX_VALUE = 100;
 
     public function run(): void
     {

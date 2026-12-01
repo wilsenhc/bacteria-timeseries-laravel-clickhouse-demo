@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $week_start
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperFilter
  */
 #[Fillable(['lab_id', 'sample_id', 'placed_at', 'iso_year', 'iso_week', 'week_start'])]
 class Filter extends Model
@@ -30,6 +32,7 @@ class Filter extends Model
     /**
      * @return array<string, string>
      */
+    #[\Override]
     protected function casts(): array
     {
         return [
@@ -58,6 +61,7 @@ class Filter extends Model
     /**
      * Fill the placement's ISO week and Monday from the sample's organization timezone.
      */
+    #[\Override]
     protected static function booted(): void
     {
         static::creating(function (Filter $filter): void {

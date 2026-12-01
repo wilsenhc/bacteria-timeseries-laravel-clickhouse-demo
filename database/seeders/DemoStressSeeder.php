@@ -16,7 +16,7 @@ class DemoStressSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    private const RANDOM_SEED = 20261112;
+    private const int RANDOM_SEED = 20261112;
 
     /**
      * Multiplier for readings per sample per week. The normal demo seed uses 1;
@@ -34,7 +34,7 @@ class DemoStressSeeder extends Seeder
      *
      * @var array<int, array{letter: string, rows: int, shelves: int, levels: int}>
      */
-    private const LAB_PROFILES = [
+    private const array LAB_PROFILES = [
         ['letter' => 'A', 'rows' => 10, 'shelves' => 10, 'levels' => 12], // 1,200 sample places (5x 240)
         ['letter' => 'B', 'rows' => 20, 'shelves' => 10, 'levels' => 16], // 3,200 sample places (5x 640)
         ['letter' => 'C', 'rows' => 20, 'shelves' => 20, 'levels' => 16], // 6,400 sample places (5x 1,280)
@@ -133,7 +133,7 @@ class DemoStressSeeder extends Seeder
                 $user->forceFill(['email_verified_at' => now()])->saveQuietly();
             }
 
-            if (! $users->contains('id', $user->id)) {
+            if ($users->doesntContain('id', $user->id)) {
                 $users->push($user);
             }
         }

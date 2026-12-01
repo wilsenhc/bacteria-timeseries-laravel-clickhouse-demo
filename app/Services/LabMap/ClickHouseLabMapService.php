@@ -30,6 +30,7 @@ class ClickHouseLabMapService implements LabMapService
         private readonly string $filterObservationTable = LabFilterObservation::TABLE,
     ) {}
 
+    #[\Override]
     public function engine(): LabMapEngine
     {
         return LabMapEngine::ClickHouse;
@@ -38,6 +39,7 @@ class ClickHouseLabMapService implements LabMapService
     /**
      * @return array<int, array{present_count: int, level_count: int, count_count: int, highest_level: string|null, max_count: int|null, single: array{id: int, observation_type: string, growth_level: string|null, count: int|null}|null, filter?: array{value: int|null}}>
      */
+    #[\Override]
     protected function querySummaries(Lab $lab, CarbonImmutable $weekEnd): array
     {
         $this->ensureLoaded();
@@ -56,6 +58,7 @@ class ClickHouseLabMapService implements LabMapService
      * @param  array<int, int>  $sampleIds
      * @return array<int, array{present_count: int, level_count: int, count_count: int, highest_level: string|null, max_count: int|null, single: array{id: int, observation_type: string, growth_level: string|null, count: int|null}|null, filter?: array{value: int|null}}>
      */
+    #[\Override]
     protected function querySummariesForSamples(Lab $lab, CarbonImmutable $weekEnd, array $sampleIds): array
     {
         if ($sampleIds === []) {
@@ -77,6 +80,7 @@ class ClickHouseLabMapService implements LabMapService
     /**
      * @return array<int, BacteriaState>
      */
+    #[\Override]
     public function sampleBacteria(Sample $sample, CarbonImmutable $weekEnd): array
     {
         $sample->loadMissing('lab.organization');
@@ -91,6 +95,7 @@ class ClickHouseLabMapService implements LabMapService
         return $this->mapBacteria($rows);
     }
 
+    #[\Override]
     public function sampleFilter(Sample $sample, CarbonImmutable $weekEnd): ?SampleFilter
     {
         $sample->loadMissing('lab.organization');

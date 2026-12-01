@@ -284,3 +284,41 @@ test('clickhouse engines report an unloaded replica', function () {
                 'The ClickHouse snapshot lab map is unavailable. Run php artisan clickhouse:load to load the ClickHouse dataset.',
             ));
 });
+
+test('the lab create page renders for the selected organization', function () {
+    $user = User::factory()->create();
+    $organization = labOrganizationWithRole($user, OrganizationRole::Owner);
+
+    $this->actingAs($user)
+        ->withSession(['selected_organization_id' => $organization->id])
+        ->get(route('labs.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('labs/Create')
+            ->where('organization.id', $organization->id)
+            ->where('organization.name', $organization->name));
+});
+
+test('the lab create page redirects when no organization is selected', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('labs.create'))
+        ->assertRedirect(route('organizations.index'));
+});
+
+test('the lab edit page renders for the selected organization', function () {
+    $user = User::factory()->create();
+    $organization = labOrganizationWithRole($user, OrganizationRole::Owner);
+    $lab = createLabWithHierarchy($organization);
+
+    $this->actingAs($user)
+        ->withSession(['selected_organization_id' => $organization->id])
+        ->get(route('labs.edit', $lab))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('labs/Edit')
+            ->where('lab.id', $lab->id)
+            ->where('lab.code', $lab->code)
+            ->where('lab.row_count', $lab->row_count));
+});

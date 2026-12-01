@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string $code
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperSample
  */
 #[Fillable(['lab_id', 'lab_level_id', 'code'])]
 class Sample extends Model

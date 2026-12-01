@@ -19,13 +19,14 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
+    #[\Override]
     public function register(): void
     {
         $this->app->singleton(PostgresLabMapService::class);
         $this->app->singleton(ClickHouseLabMapService::class);
         $this->app->singleton(ClickHouseSnapshotLabMapService::class);
 
-        $this->app->bind(LabMapService::class, function (Application $app): LabMapService {
+        $this->app->bind(function (Application $app): LabMapService {
             $request = $app->make('request');
 
             $engine = $request->hasSession()
