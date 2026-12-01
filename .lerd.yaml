@@ -10,3 +10,5 @@ services:
 workers:
   - queue
   - schedule
+runtime: frankenphp
+runtime_worker: true
