@@ -44,3 +44,12 @@ yarn-error.log
 /opencode.json
 /opencode.jsonc
 .env.before_lerd
+
+**/caddy
+frankenphp
+frankenphp-worker.php
+
+/storage/rector
+/_ide_helper.php
+/_ide_helper_models.php
+/storage/coverage-clover.xml

@@ -9,17 +9,20 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "inertiajs/inertia-laravel": "^3.0",
         "itsgoingd/clockwork": "*",
         "laravel-clickhouse/laravel-clickhouse": "^1.5",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",
+        "laravel/octane": "^2.26",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14"
     },
     "require-dev": {
+        "barryvdh/laravel-ide-helper": "^3.8",
+        "driftingly/rector-laravel": "^2.7.3",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.2",
@@ -29,8 +32,10 @@
         "laravel/sail": "^1.53",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.9.3",
-        "pestphp/pest": "^5.3",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest": "^5.3.7",
+        "pestphp/pest-plugin-laravel": "^5.0.1",
+        "pestphp/pest-plugin-rector": "^5.0.7",
+        "rector/rector": "^2.9.2"
     },
     "autoload": {
         "psr-4": {
@@ -41,7 +46,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Tests\\": "tests/"
+            "Tests\\": "tests/",
+            "Tools\\Rector\\": "tools/rector/src/"
         }
     },
     "scripts": {
@@ -50,33 +56,54 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
-            "npm install",
-            "npm run build"
+            "bun install --frozen-lockfile",
+            "bun run build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "helpers": [
+            "@php artisan ide-helper:generate",
+            "@php artisan ide-helper:eloquent",
+            "@php artisan ide-helper:models -M"
+        ],
         "lint": [
+            "@helpers",
             "pint --parallel"
         ],
         "lint:check": [
             "pint --parallel --test"
         ],
-        "ci:check": [
-            "Composer\\Config::disableProcessTimeout",
-            "npm run check",
-            "npm run types:check",
-            "@test"
+        "refactor": "rector process",
+        "refactor:check": [
+            "rector process --dry-run --no-progress-bar"
         ],
+        "analyze": "vendor/bin/phpstan analyse --no-progress --memory-limit=2G",
         "types:check": [
-            "phpstan analyse"
+            "@helpers",
+            "pint --parallel",
+            "@analyze"
         ],
         "test": [
             "@php artisan config:clear --ansi",
-            "@lint:check",
-            "@types:check",
             "@php artisan test"
+        ],
+        "test:coverage": [
+            "@php artisan test --coverage --min=95 --compact"
+        ],
+        "check": [
+            "@lint:check",
+            "@refactor:check",
+            "@types:check",
+            "@test"
+        ],
+        "ci:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "bun run build",
+            "bun run check",
+            "bun run types:check",
+            "@check"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
