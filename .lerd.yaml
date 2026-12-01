@@ -10,5 +10,6 @@ services:
 workers:
   - queue
   - schedule
+  - vite
 runtime: frankenphp
 runtime_worker: true
