@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property int $filter_interval
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperLab
  */
 #[Fillable(['organization_id', 'name', 'code', 'notes', 'row_count', 'shelves_per_row', 'levels_per_shelf'])]
 class Lab extends Model

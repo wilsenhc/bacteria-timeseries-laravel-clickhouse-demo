@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    #[Override]
     protected $connection = 'clickhouse';
 
     public function up(): void

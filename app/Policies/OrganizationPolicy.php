@@ -10,7 +10,7 @@ class OrganizationPolicy
 {
     public function view(User $user, Organization $organization): bool
     {
-        return $this->role($user, $organization) !== null;
+        return $this->role($user, $organization) instanceof OrganizationRole;
     }
 
     public function update(User $user, Organization $organization): bool

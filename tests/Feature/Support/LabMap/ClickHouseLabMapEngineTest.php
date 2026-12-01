@@ -97,7 +97,7 @@ it('returns the present bacteria for one sample from clickhouse', function () {
         ['sample' => $sample, 'bacteria' => 11, 'observed_at' => '2026-11-09 12:00:00', 'iso_week' => 46, 'week_start' => '2026-11-09', 'growth_level' => 'not_applicable', 'count' => 1200, 'name' => 'Count One', 'short_name' => 'C1', 'observation_type' => 'count'],
     ]);
 
-    $bacteria = (new ClickHouseLabMapService($this->clickHouseTable, $this->clickHouseFilterTable, $this->clickHouseFilterObservationTable))
+    $bacteria = new ClickHouseLabMapService($this->clickHouseTable, $this->clickHouseFilterTable, $this->clickHouseFilterObservationTable)
         ->sampleBacteria($sample, CarbonImmutable::parse('2026-11-15 23:59:59', 'UTC'));
 
     expect($bacteria)->toHaveCount(1)

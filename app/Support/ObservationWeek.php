@@ -5,12 +5,12 @@ namespace App\Support;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-final class ObservationWeek
+final readonly class ObservationWeek
 {
     public function __construct(
-        public readonly string $startDate,
-        public readonly int $isoYear,
-        public readonly int $isoWeek,
+        public string $startDate,
+        public int $isoYear,
+        public int $isoWeek,
     ) {}
 
     public static function for(CarbonInterface $moment, string $timezone): self

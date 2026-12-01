@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\LabMap\Replica;
 
 use App\Models\ClickHouse\LabFilter;
@@ -14,15 +16,15 @@ use App\Services\LabMap\Concerns\BuildsFilterStateSql;
  * Shared by `clickhouse:load` and the equivalence tests, so the snapshot the app reads
  * is always built by the SQL the tests compare against the other engines.
  */
-final class WeeklySnapshot
+final readonly class WeeklySnapshot
 {
     use BuildsFilterStateSql;
 
     public function __construct(
-        private readonly string $summaryTable = LabWeeklySummary::TABLE,
-        private readonly string $observationTable = LabObservation::TABLE,
-        private readonly string $filterTable = LabFilter::TABLE,
-        private readonly string $filterObservationTable = LabFilterObservation::TABLE,
+        private string $summaryTable = LabWeeklySummary::TABLE,
+        private string $observationTable = LabObservation::TABLE,
+        private string $filterTable = LabFilter::TABLE,
+        private string $filterObservationTable = LabFilterObservation::TABLE,
     ) {}
 
     /**

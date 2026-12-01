@@ -104,7 +104,7 @@ class BenchCommand extends Command
         $filters = 'lab_filters_bench';
         $filterObservations = 'lab_filter_observations_bench';
 
-        $this->truncateBenchTables($connection, compact('raw', 'summary', 'filters', 'filterObservations'));
+        $this->truncateBenchTables($connection, ['raw' => $raw, 'summary' => $summary, 'filters' => $filters, 'filterObservations' => $filterObservations]);
 
         for ($copy = 0; $copy < 5; $copy++) {
             $offset = $copy * 1_000_000;
@@ -141,7 +141,7 @@ class BenchCommand extends Command
             ), [$lab->id]);
         }
 
-        return compact('raw', 'summary', 'filters', 'filterObservations');
+        return ['raw' => $raw, 'summary' => $summary, 'filters' => $filters, 'filterObservations' => $filterObservations];
     }
 
     /**

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Models\Observation;
@@ -16,6 +18,7 @@ class ObservationFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    #[\Override]
     public function definition(): array
     {
         $observedAt = fake()->dateTimeBetween('-26 weeks', 'now');

@@ -26,20 +26,15 @@ class LabController extends Controller
         $organization = $this->selectedOrganization($request);
 
         return Inertia::render('labs/Index', [
-            'organization' => $organization === null ? null : [
+            'organization' => $organization instanceof Organization ? [
                 'id' => $organization->id,
                 'name' => $organization->name,
                 'address' => $organization->address,
                 'timezone' => $organization->timezone,
                 'role' => $request->user()->roleIn($organization)?->value,
-            ],
-            'labs' => $organization === null ? [] : $organization->labs()
-                ->withCount(['rows', 'samples'])
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Lab $lab): array => $this->labSummary($lab))
-                ->all(),
-            'canManage' => $organization !== null
+            ] : null,
+            'labs' => $organization?->labs()->withCount(['rows', 'samples'])->orderBy('name')->get()->map(fn (Lab $lab): array => $this->labSummary($lab))->all() ?? [],
+            'canManage' => $organization instanceof Organization
                 && $request->user()->can('create', [Lab::class, $organization]),
         ]);
     }
@@ -51,7 +46,7 @@ class LabController extends Controller
     {
         $organization = $this->selectedOrganization($request);
 
-        if ($organization === null) {
+        if (! $organization instanceof Organization) {
             return $this->missingOrganization();
         }
 
@@ -72,7 +67,7 @@ class LabController extends Controller
     {
         $organization = $this->selectedOrganization($request);
 
-        if ($organization === null) {
+        if (! $organization instanceof Organization) {
             return $this->missingOrganization();
         }
 
@@ -233,7 +228,7 @@ class LabController extends Controller
     {
         $organization = $this->selectedOrganization($request);
 
-        abort_unless($organization !== null && $lab->organization_id === $organization->id, 404);
+        abort_unless($organization instanceof Organization && $lab->organization_id === $organization->id, 404);
 
         return $organization;
     }

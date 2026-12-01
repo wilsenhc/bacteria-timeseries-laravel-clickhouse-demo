@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int $value
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperFilterObservation
  */
 #[Fillable(['filter_id', 'observed_at', 'week_start', 'value'])]
 class FilterObservation extends Model
@@ -28,6 +30,7 @@ class FilterObservation extends Model
     /**
      * @return array<string, string>
      */
+    #[\Override]
     protected function casts(): array
     {
         return [
@@ -47,6 +50,7 @@ class FilterObservation extends Model
     /**
      * Fill the reading's Monday from the filter's organization timezone.
      */
+    #[\Override]
     protected static function booted(): void
     {
         static::creating(function (FilterObservation $observation): void {

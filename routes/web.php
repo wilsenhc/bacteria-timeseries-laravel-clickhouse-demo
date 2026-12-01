@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\BacteriaController;
 use App\Http\Controllers\LabController;
 use App\Http\Controllers\OrganizationController;

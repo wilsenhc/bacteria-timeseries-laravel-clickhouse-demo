@@ -263,10 +263,7 @@ test('the sample details action rejects a sample from another lab', function () 
         'lab' => $this->lab,
         'sample' => $otherSample->id,
     ]));
-
-    $this->expectException(ModelNotFoundException::class);
-
-    app(BuildLabMapPage::class)->sampleDetails($request, $this->lab);
+    expect(fn () => app(BuildLabMapPage::class)->sampleDetails($request, $this->lab))->toThrow(ModelNotFoundException::class);
 });
 
 test('the observation iso week is computed in the organization timezone', function () {

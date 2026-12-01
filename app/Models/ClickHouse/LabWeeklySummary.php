@@ -3,24 +3,30 @@
 namespace App\Models\ClickHouse;
 
 use ClickHouse\Laravel\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\Connection;
+use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 
+/**
+ * @mixin IdeHelperLabWeeklySummary
+ */
+#[Connection('clickhouse')]
+#[Unguarded]
+#[WithoutTimestamps]
 class LabWeeklySummary extends Model
 {
     public const TABLE = 'lab_weekly_summaries';
 
-    protected $connection = 'clickhouse';
-
+    #[\Override]
     protected $table = self::TABLE;
 
+    #[\Override]
     protected $primaryKey = 'sample_id';
-
-    public $timestamps = false;
-
-    protected $guarded = [];
 
     /**
      * @return array<string, string>
      */
+    #[\Override]
     protected function casts(): array
     {
         return [

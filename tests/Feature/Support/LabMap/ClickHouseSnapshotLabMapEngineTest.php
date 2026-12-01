@@ -26,7 +26,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    if (isset($this->clickHouseSummaryTable)) {
+    if (property_exists($this, 'clickHouseSummaryTable') && $this->clickHouseSummaryTable !== null) {
         DB::connection('clickhouse')->statement('DROP TABLE IF EXISTS '.$this->clickHouseSummaryTable);
     }
 });

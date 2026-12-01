@@ -110,9 +110,9 @@ UTC; `DateTime64(6)` therefore stores UTC wall-clock values.
 | `argMax(value, version)`                        | Raw current-state query and snapshot build | Latest value by timestamp, replacing PostgreSQL's per-bacterium lookup.     |
 | `countIf`, `maxIf`, `anyIf`                     | Per-sample summary                         | Conditional aggregates build the map row inside ClickHouse.                 |
 | `PREWHERE`                                      | Raw query and snapshot build               | Reads the `lab_id` filter column first.                                     |
-| `postgresql()` table function                   | `php artisan clickhouse:load`                      | Copies and enriches the Postgres data without export files.                 |
+| `postgresql()` table function                   | `php artisan clickhouse:load`              | Copies and enriches the Postgres data without export files.                 |
 | Plain `MergeTree` snapshot                      | `lab_weekly_summaries`                     | Stores the final map payload per sample/week for a direct lookup.           |
-| `system.parts`                                  | `clickhouse:load` output and experiments           | Shows compressed size and parts.                                            |
+| `system.parts`                                  | `clickhouse:load` output and experiments   | Shows compressed size and parts.                                            |
 | `EXPLAIN indexes = 1`, `system.query_log`       | Manual experiments                         | Shows index pruning and real read/timing data.                              |
 
 ## Loading the data

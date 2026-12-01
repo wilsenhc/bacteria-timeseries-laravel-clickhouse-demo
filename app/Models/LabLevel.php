@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int $number
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @mixin IdeHelperLabLevel
  */
 #[Fillable(['lab_shelf_id', 'number'])]
 class LabLevel extends Model

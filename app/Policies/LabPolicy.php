@@ -11,7 +11,7 @@ class LabPolicy
 {
     public function view(User $user, Lab $lab): bool
     {
-        return $this->role($user, $lab->organization) !== null;
+        return $this->role($user, $lab->organization) instanceof OrganizationRole;
     }
 
     public function create(User $user, Organization $organization): bool
