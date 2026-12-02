@@ -11,5 +11,7 @@ workers:
   - queue
   - schedule
   - vite
+reload_workers:
+  - octane
 runtime: frankenphp
 runtime_worker: true
