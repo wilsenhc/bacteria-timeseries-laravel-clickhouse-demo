@@ -140,10 +140,17 @@ it('returns the same week from postgres, raw clickhouse, and the snapshot build'
     $precomputed = $snapshot->summaries($lab, $weekEnd, $hierarchy);
     $subset = $raw->summariesForSamples($lab, $weekEnd, [$withBacteria->id, $mixed->id, $countOnly->id]);
 
+    $laterWeekEnd = CarbonImmutable::parse('2026-11-22 23:59:59', 'UTC');
+    $rawLater = $raw->summaries($lab, $laterWeekEnd, $hierarchy);
+    $precomputedLater = $snapshot->summaries($lab, $laterWeekEnd, $hierarchy);
+    $subsetLater = $snapshot->summariesForSamples($lab, $laterWeekEnd, [$withBacteria->id, $mixed->id, $countOnly->id]);
+
     expect($postgres)->toHaveKeys([$withBacteria->id, $mixed->id, $countOnly->id])
         ->and($rawSummaries)->toEqual($postgres)
         ->and($precomputed)->toEqual($postgres)
-        ->and($subset)->toEqual($postgres);
+        ->and($subset)->toEqual($postgres)
+        ->and($precomputedLater)->toEqual($rawLater)
+        ->and($subsetLater)->toEqual($rawLater);
 });
 
 it('reports a not-loaded replica instead of an empty map', function () {

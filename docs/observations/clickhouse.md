@@ -321,7 +321,10 @@ WHERE lab_id = ? AND week_start = toDate(?)
 ```
 
 No `GROUP BY`, no `argMax`, no state merge. The snapshot table is rebuilt by
-`clickhouse:load`; it is not updated incrementally. The build runs two inserts per week:
+`clickhouse:load`; it is not updated incrementally. If the selected week is after the
+latest precomputed snapshot week, the snapshot engine delegates that request to the raw
+ClickHouse engine so the current week still shows the carried-forward state until the
+snapshot is refreshed. The build runs two inserts per week:
 the bacteria-present rows left joined to the filter state, then the filter-only
 samples missing from that week's rows. The week loop starts at the earliest of
 the first observation week and the first filter placement week, so filters placed

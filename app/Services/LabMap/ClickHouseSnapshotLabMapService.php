@@ -3,6 +3,7 @@
 namespace App\Services\LabMap;
 
 use App\Data\LabMap\BacteriaState;
+use App\Data\LabMap\LabMapHierarchy;
 use App\Data\LabMap\SampleFilter;
 use App\Enums\LabMapEngine;
 use App\Models\ClickHouse\LabWeeklySummary;
@@ -12,6 +13,7 @@ use App\Services\LabMap\Concerns\MapsClickHouseRows;
 use App\Services\LabMap\Concerns\ProvidesLabMapPageData;
 use App\Support\ObservationWeek;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -42,6 +44,10 @@ class ClickHouseSnapshotLabMapService implements LabMapService
         $rows = $this->selectSummaries($lab, $weekStart);
 
         if ($rows === []) {
+            if ($this->isBeyondSnapshotHorizon($weekStart)) {
+                return $this->raw->summaries($lab, $weekEnd, new LabMapHierarchy(new Collection, []));
+            }
+
             $this->ensureLoaded();
         }
 
@@ -64,6 +70,10 @@ class ClickHouseSnapshotLabMapService implements LabMapService
         $rows = $this->selectSummaries($lab, $weekStart, $sampleIds);
 
         if ($rows === []) {
+            if ($this->isBeyondSnapshotHorizon($weekStart)) {
+                return $this->raw->summariesForSamples($lab, $weekEnd, $sampleIds);
+            }
+
             $this->ensureLoaded();
         }
 
@@ -117,6 +127,19 @@ SQL, $this->table);
         }
 
         return DB::connection('clickhouse')->select($sql.' FORMAT JSONCompact', $bindings);
+    }
+
+    private function isBeyondSnapshotHorizon(string $weekStart): bool
+    {
+        $row = DB::connection('clickhouse')->selectOne(
+            'SELECT max(week_start) AS max_week FROM '.$this->table.' HAVING count() > 0',
+        );
+
+        if ($row === null) {
+            return false;
+        }
+
+        return (string) $row['max_week'] < $weekStart;
     }
 
     private function ensureLoaded(): void
