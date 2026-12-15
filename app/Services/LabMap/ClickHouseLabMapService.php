@@ -42,14 +42,16 @@ class ClickHouseLabMapService implements LabMapService
     #[\Override]
     protected function querySummaries(Lab $lab, CarbonImmutable $weekEnd): array
     {
-        $this->ensureLoaded();
-
         $weekStart = ObservationWeek::for($weekEnd, $lab->organization->timezone)->startDate;
 
         $rows = DB::connection('clickhouse')->select(
-            $this->summarySql($this->statesSql()),
+            $this->summarySql($this->statesSql()).' FORMAT JSONCompact',
             $this->summaryBindings($lab, $weekStart),
         );
+
+        if ($rows === []) {
+            $this->ensureLoaded();
+        }
 
         return $this->mapSummaries([...$rows, ...$this->filterOnlyRows($lab, $weekStart, $rows)]);
     }
@@ -65,14 +67,16 @@ class ClickHouseLabMapService implements LabMapService
             return [];
         }
 
-        $this->ensureLoaded();
-
         $weekStart = ObservationWeek::for($weekEnd, $lab->organization->timezone)->startDate;
 
         $rows = DB::connection('clickhouse')->select(
-            $this->summarySql($this->statesSql($sampleIds)),
+            $this->summarySql($this->statesSql($sampleIds)).' FORMAT JSONCompact',
             $this->summaryBindings($lab, $weekStart, $sampleIds),
         );
+
+        if ($rows === []) {
+            $this->ensureLoaded();
+        }
 
         return $this->mapSummaries([...$rows, ...$this->filterOnlyRows($lab, $weekStart, $rows, $sampleIds)]);
     }
@@ -113,24 +117,24 @@ class ClickHouseLabMapService implements LabMapService
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, array<int, mixed>>  $rows
      * @param  array<int, int>  $sampleIds
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array<int, mixed>>
      */
     private function filterOnlyRows(Lab $lab, string $weekStart, array $rows, array $sampleIds = []): array
     {
         $presentSampleIds = [];
 
         foreach ($rows as $row) {
-            $presentSampleIds[(int) $row['sample_id']] = true;
+            $presentSampleIds[(int) $row[0]] = true;
         }
 
         return array_values(array_filter(
             DB::connection('clickhouse')->select(
-                $this->filterOnlySql($sampleIds),
+                $this->filterOnlySql($sampleIds).' FORMAT JSONCompact',
                 $this->filterOnlyBindings($lab, $weekStart, $sampleIds),
             ),
-            fn (array $row): bool => ! isset($presentSampleIds[(int) $row['sample_id']]),
+            fn (array $row): bool => ! isset($presentSampleIds[(int) $row[0]]),
         ));
     }
 
@@ -245,7 +249,16 @@ SQL, $this->filterTable, $this->filterObservationTable);
     {
         return sprintf(<<<'SQL'
 SELECT
-    b.*,
+    b.sample_id,
+    b.present_count,
+    b.level_count,
+    b.count_count,
+    b.highest_level,
+    b.max_count,
+    b.single_id,
+    b.single_observation_type,
+    b.single_growth_level,
+    b.single_count,
     f.filter_id,
     f.filter_value
 FROM (
@@ -284,7 +297,6 @@ SQL, $states, $this->filterStateSql());
     {
         return sprintf(<<<'SQL'
 SELECT
-    f.lab_id,
     f.sample_id,
     0 AS present_count,
     0 AS level_count,

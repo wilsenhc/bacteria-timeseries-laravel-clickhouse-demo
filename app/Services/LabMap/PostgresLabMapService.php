@@ -12,9 +12,21 @@ use App\Models\Sample;
 use App\Services\LabMap\Concerns\ProvidesLabMapPageData;
 use App\Support\ObservationWeek;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @phpstan-type StateRow object{
+ *     sample_id: int|string,
+ *     bacteria_id: int|string,
+ *     growth_level: string|null,
+ *     count: int|string|null,
+ *     name: string,
+ *     short_name: string,
+ *     color: string,
+ *     icon: string,
+ *     observation_type: string
+ * }
+ */
 class PostgresLabMapService implements LabMapService
 {
     use ProvidesLabMapPageData;
@@ -56,11 +68,15 @@ class PostgresLabMapService implements LabMapService
     #[\Override]
     public function sampleBacteria(Sample $sample, CarbonImmutable $weekEnd): array
     {
-        return $this->sampleStates($sample, $weekEnd)
-            ->filter(fn (array $state): bool => $this->isPresent($state))
-            ->map(fn (array $state): BacteriaState => $this->bacteriumState($state))
-            ->values()
-            ->all();
+        $bacteria = [];
+
+        foreach ($this->sampleStates($sample, $weekEnd) as $state) {
+            if ($this->isPresent($state)) {
+                $bacteria[] = $this->bacteriumState($state);
+            }
+        }
+
+        return $bacteria;
     }
 
     #[\Override]
@@ -94,57 +110,60 @@ class PostgresLabMapService implements LabMapService
     }
 
     /**
-     * @param  Collection<int, array<string, mixed>>  $states
+     * @param  array<int, StateRow>  $states
      * @param  array<int, array{value: int|null}>  $filters
      * @return array<int, array{present_count: int, level_count: int, count_count: int, highest_level: string|null, max_count: int|null, single: array{id: int, observation_type: string, growth_level: string|null, count: int|null}|null, filter?: array{value: int|null}}>
      */
-    private function summariesFromStates(Collection $states, array $filters): array
+    private function summariesFromStates(array $states, array $filters): array
     {
         $summaries = [];
 
-        foreach ($states->groupBy('sample_id') as $sampleId => $sampleStates) {
-            $present = $sampleStates->filter(fn (array $state): bool => $this->isPresent($state))->values();
-
-            if ($present->isEmpty()) {
+        foreach ($states as $state) {
+            if (! $this->isPresent($state)) {
                 continue;
             }
 
-            $levels = $present->filter(fn (array $state): bool => $state['observation_type'] === BacteriaObservationType::Level->value);
-            $counts = $present->filter(fn (array $state): bool => $state['observation_type'] === BacteriaObservationType::Count->value);
+            $sampleId = (int) $state->sample_id;
+            $observationType = (string) $state->observation_type;
+            $summary = $summaries[$sampleId] ?? $this->emptySummary();
+            $summary['present_count']++;
 
-            $highestLevel = $levels
-                ->map(fn (array $state): ?GrowthLevel => GrowthLevel::tryFrom((string) $state['growth_level']))
-                ->filter()
-                ->sortByDesc(fn (GrowthLevel $level): int => $level->rank())
-                ->first();
+            if ($observationType === BacteriaObservationType::Level->value) {
+                $summary['level_count']++;
+                $growthLevel = GrowthLevel::tryFrom((string) $state->growth_level);
 
-            $maxCount = $counts->max('count');
-            $single = $present->count() === 1 ? $present->first() : null;
+                if ($growthLevel !== null) {
+                    $current = $summary['highest_level'] !== null
+                        ? GrowthLevel::tryFrom($summary['highest_level'])
+                        : null;
 
-            $summaries[(int) $sampleId] = [
-                'present_count' => $present->count(),
-                'level_count' => $levels->count(),
-                'count_count' => $counts->count(),
-                'highest_level' => $highestLevel?->value,
-                'max_count' => $maxCount !== null ? (int) $maxCount : null,
-                'single' => $single === null ? null : [
-                    'id' => (int) $single['bacteria_id'],
-                    'observation_type' => (string) $single['observation_type'],
-                    'growth_level' => $single['observation_type'] === 'level' ? (string) $single['growth_level'] : null,
-                    'count' => $single['observation_type'] === 'count' ? (int) $single['count'] : null,
-                ],
-            ];
+                    if ($current === null || $growthLevel->rank() > $current->rank()) {
+                        $summary['highest_level'] = $growthLevel->value;
+                    }
+                }
+            } else {
+                $summary['count_count']++;
+                $count = (int) $state->count;
+
+                if ($summary['max_count'] === null || $count > $summary['max_count']) {
+                    $summary['max_count'] = $count;
+                }
+            }
+
+            $summary['single'] = $summary['present_count'] === 1
+                ? [
+                    'id' => (int) $state->bacteria_id,
+                    'observation_type' => $observationType,
+                    'growth_level' => $observationType === BacteriaObservationType::Level->value ? (string) $state->growth_level : null,
+                    'count' => $observationType === BacteriaObservationType::Count->value ? (int) $state->count : null,
+                ]
+                : null;
+
+            $summaries[$sampleId] = $summary;
         }
 
         foreach ($filters as $sampleId => $filter) {
-            $summaries[$sampleId] = ($summaries[$sampleId] ?? [
-                'present_count' => 0,
-                'level_count' => 0,
-                'count_count' => 0,
-                'highest_level' => null,
-                'max_count' => null,
-                'single' => null,
-            ]) + ['filter' => $filter];
+            $summaries[$sampleId] = ($summaries[$sampleId] ?? $this->emptySummary()) + ['filter' => $filter];
         }
 
         return $summaries;
@@ -183,17 +202,17 @@ class PostgresLabMapService implements LabMapService
 
     /**
      * @param  array<int, int>  $sampleIds
-     * @return Collection<int, array<string, mixed>>
+     * @return array<int, StateRow>
      */
-    private function currentStates(Lab $lab, CarbonImmutable $weekEnd, array $sampleIds = []): Collection
+    private function currentStates(Lab $lab, CarbonImmutable $weekEnd, array $sampleIds = []): array
     {
         return $this->statesQuery($weekEnd, $lab->id, null, $sampleIds);
     }
 
     /**
-     * @return Collection<int, array<string, mixed>>
+     * @return array<int, StateRow>
      */
-    private function sampleStates(Sample $sample, CarbonImmutable $weekEnd): Collection
+    private function sampleStates(Sample $sample, CarbonImmutable $weekEnd): array
     {
         return $this->statesQuery($weekEnd, null, $sample->id);
     }
@@ -203,17 +222,19 @@ class PostgresLabMapService implements LabMapService
      *
      * `bacteria_observations` carries a denormalized sample_id/observed_at and
      * the state index, so each (sample, bacterium) is one index probe instead
-     * of a full scan plus a 20M-row sort.
+     * of a full scan plus a 20M-row sort. The metadata columns stay in the
+     * select list because trimming them makes Postgres choose a slower join
+     * order for the lab-wide map query.
      *
      * @param  array<int, int>  $sampleIds
-     * @return Collection<int, array<string, mixed>>
+     * @return array<int, StateRow>
      */
     private function statesQuery(
         CarbonImmutable $weekEnd,
         ?int $labId = null,
         ?int $sampleId = null,
         array $sampleIds = [],
-    ): Collection {
+    ): array {
         if ($sampleIds !== []) {
             $scope = 's.id IN ('.implode(', ', array_fill(0, count($sampleIds), '?')).')';
             $bindings = [$weekEnd, ...$sampleIds];
@@ -225,7 +246,7 @@ class PostgresLabMapService implements LabMapService
             $bindings = [$weekEnd, $labId];
         }
 
-        return collect(DB::select(sprintf(<<<'SQL'
+        return DB::select(sprintf(<<<'SQL'
 SELECT
     s.id AS sample_id,
     b.id AS bacteria_id,
@@ -248,30 +269,21 @@ INNER JOIN LATERAL (
     LIMIT 1
 ) AS x ON TRUE
 WHERE %s
+  AND (CASE WHEN b.observation_type = 'count' THEN x.count > 0 ELSE x.growth_level IN ('low', 'medium', 'high') END)
 ORDER BY s.id, b.id
-SQL, $scope), $bindings))
-            ->map(fn (object $row): array => $this->stateRow($row))
-            ->values();
+SQL, $scope), $bindings);
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  StateRow  $state
      */
-    private function stateRow(object $row): array
+    private function isPresent(object $state): bool
     {
-        return (array) $row;
-    }
-
-    /**
-     * @param  array<string, mixed>  $state
-     */
-    private function isPresent(array $state): bool
-    {
-        if ($state['observation_type'] === BacteriaObservationType::Count->value) {
-            return (int) $state['count'] > 0;
+        if ($state->observation_type === BacteriaObservationType::Count->value) {
+            return (int) $state->count > 0;
         }
 
-        return in_array($state['growth_level'], [
+        return in_array($state->growth_level, [
             GrowthLevel::High->value,
             GrowthLevel::Medium->value,
             GrowthLevel::Low->value,
@@ -279,19 +291,19 @@ SQL, $scope), $bindings))
     }
 
     /**
-     * @param  array<string, mixed>  $state
+     * @param  StateRow  $state
      */
-    private function bacteriumState(array $state): BacteriaState
+    private function bacteriumState(object $state): BacteriaState
     {
         return new BacteriaState(
-            (int) $state['bacteria_id'],
-            (string) $state['name'],
-            (string) $state['short_name'],
-            (string) $state['color'],
-            (string) $state['icon'],
-            (string) $state['observation_type'],
-            $state['growth_level'] !== null ? (string) $state['growth_level'] : null,
-            $state['count'] !== null ? (int) $state['count'] : null,
+            (int) $state->bacteria_id,
+            (string) $state->name,
+            (string) $state->short_name,
+            (string) $state->color,
+            (string) $state->icon,
+            (string) $state->observation_type,
+            $state->growth_level !== null ? (string) $state->growth_level : null,
+            $state->count !== null ? (int) $state->count : null,
         );
     }
 }

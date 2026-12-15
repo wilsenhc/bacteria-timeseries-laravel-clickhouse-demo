@@ -12,7 +12,7 @@ use App\Services\LabMap\Concerns\MapsClickHouseRows;
 use App\Services\LabMap\Concerns\ProvidesLabMapPageData;
 use App\Support\ObservationWeek;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class ClickHouseSnapshotLabMapService implements LabMapService
@@ -37,16 +37,13 @@ class ClickHouseSnapshotLabMapService implements LabMapService
     #[\Override]
     protected function querySummaries(Lab $lab, CarbonImmutable $weekEnd): array
     {
-        $this->ensureLoaded();
-
         $weekStart = ObservationWeek::for($weekEnd, $lab->organization->timezone)->startDate;
 
-        $rows = $this->query()
-            ->where('lab_id', $lab->id)
-            ->where('week_start', $weekStart)
-            ->get()
-            ->map(fn (mixed $summary): array => (array) $summary)
-            ->all();
+        $rows = $this->selectSummaries($lab, $weekStart);
+
+        if ($rows === []) {
+            $this->ensureLoaded();
+        }
 
         return $this->mapSummaries($rows);
     }
@@ -62,17 +59,13 @@ class ClickHouseSnapshotLabMapService implements LabMapService
             return [];
         }
 
-        $this->ensureLoaded();
-
         $weekStart = ObservationWeek::for($weekEnd, $lab->organization->timezone)->startDate;
 
-        $rows = $this->query()
-            ->where('lab_id', $lab->id)
-            ->where('week_start', $weekStart)
-            ->whereIn('sample_id', $sampleIds)
-            ->get()
-            ->map(fn (mixed $summary): array => (array) $summary)
-            ->all();
+        $rows = $this->selectSummaries($lab, $weekStart, $sampleIds);
+
+        if ($rows === []) {
+            $this->ensureLoaded();
+        }
 
         return $this->mapSummaries($rows);
     }
@@ -92,35 +85,43 @@ class ClickHouseSnapshotLabMapService implements LabMapService
         return $this->raw->sampleFilter($sample, $weekEnd);
     }
 
-    private function query(): Builder
+    /**
+     * @param  array<int, int>  $sampleIds
+     * @return array<int, array<int, mixed>>
+     */
+    private function selectSummaries(Lab $lab, string $weekStart, array $sampleIds = []): array
     {
-        return (new LabWeeklySummary)
-            ->setTable($this->table)
-            ->newQuery()
-            ->toBase()
-            ->select([
-                'sample_id',
-                'present_count',
-                'level_count',
-                'count_count',
-                'highest_level',
-                'max_count',
-                'single_id',
-                'single_observation_type',
-                'single_growth_level',
-                'single_count',
-                'filter_id',
-                'filter_value',
-            ]);
+        $sql = sprintf(<<<'SQL'
+SELECT
+    sample_id,
+    present_count,
+    level_count,
+    count_count,
+    highest_level,
+    max_count,
+    single_id,
+    single_observation_type,
+    single_growth_level,
+    single_count,
+    filter_id,
+    filter_value
+FROM %s
+WHERE lab_id = ?
+  AND week_start = ?
+SQL, $this->table);
+        $bindings = [$lab->id, $weekStart];
+
+        if ($sampleIds !== []) {
+            $sql .= ' AND sample_id IN ('.implode(', ', array_fill(0, count($sampleIds), '?')).')';
+            $bindings = [...$bindings, ...$sampleIds];
+        }
+
+        return DB::connection('clickhouse')->select($sql.' FORMAT JSONCompact', $bindings);
     }
 
     private function ensureLoaded(): void
     {
-        $query = (new LabWeeklySummary)
-            ->setTable($this->table)
-            ->newQuery();
-
-        if (! $query->limit(1)->exists()) {
+        if (DB::connection('clickhouse')->selectOne('SELECT 1 FROM '.$this->table.' LIMIT 1') === null) {
             throw new RuntimeException('ClickHouse lab map data is not loaded.');
         }
     }

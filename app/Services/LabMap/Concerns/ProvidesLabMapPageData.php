@@ -34,12 +34,13 @@ trait ProvidesLabMapPageData
                 's.code as sample_code',
             ]);
 
-        $sampleIds = $records
-            ->pluck('sample_id')
-            ->filter(fn ($sampleId): bool => $sampleId !== null)
-            ->map(fn ($sampleId): int => (int) $sampleId)
-            ->values()
-            ->all();
+        $sampleIds = [];
+
+        foreach ($records as $record) {
+            if ($record->sample_id !== null) {
+                $sampleIds[] = (int) $record->sample_id;
+            }
+        }
 
         return new LabMapHierarchy($records, $sampleIds);
     }

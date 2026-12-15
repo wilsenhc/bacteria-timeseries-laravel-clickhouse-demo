@@ -10,7 +10,6 @@ use App\Services\LabMap\PostgresLabMapService;
 use App\Support\ObservationWeek;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
-use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
 use Mockery as M;
 
@@ -20,7 +19,6 @@ beforeEach(function () {
     $this->clickhouse = M::mock(Connection::class)->shouldIgnoreMissing();
     $this->clickhouse->shouldReceive('setReadWriteType')->andReturnSelf();
     $this->clickhouse->shouldReceive('selectOne')->andReturn(['1' => 1]);
-    $this->clickhouse->shouldReceive('select')->andReturn([]);
 
     DB::purge('clickhouse');
     DB::extend('clickhouse', fn () => $this->clickhouse);
@@ -37,19 +35,24 @@ test('the snapshot engine queries weekly summaries for the given samples', funct
     $weekEnd = CarbonImmutable::now();
     $weekStart = ObservationWeek::for($weekEnd, $lab->organization->timezone)->startDate;
 
-    DB::purge('clickhouse');
-    DB::extend('clickhouse', function () use ($lab, $weekStart) {
-        $connection = new SQLiteConnection(new PDO('sqlite::memory:'));
-        $connection->statement('create table lab_weekly_summaries (lab_id integer, week_start text, sample_id integer, present_count integer, level_count integer, count_count integer, highest_level text, max_count integer, single_id integer, single_observation_type text, single_growth_level text, single_count integer, filter_id integer, filter_value integer)');
-        $connection->statement(
-            'insert into lab_weekly_summaries (lab_id, week_start, sample_id, present_count, level_count, count_count, max_count) values (?, ?, ?, 1, 0, 0, 0)',
-            [$lab->id, $weekStart, 1],
-        );
+    $this->clickhouse->shouldReceive('select')
+        ->once()
+        ->withArgs(fn (string $sql, array $bindings): bool => str_contains($sql, 'FROM lab_weekly_summaries')
+            && str_contains($sql, 'FORMAT JSONCompact')
+            && $bindings === [$lab->id, $weekStart, 1])
+        ->andReturn([[1, 2, 1, 1, 'low', 1200, 0, '', 'none', -1, 0, -1]]);
 
-        return $connection;
-    });
+    $summaries = app(ClickHouseSnapshotLabMapService::class)->summariesForSamples($lab, $weekEnd, [1]);
 
-    expect(app(ClickHouseSnapshotLabMapService::class)->summariesForSamples($lab, $weekEnd, [1]))->toBeArray();
+    expect($summaries)->toHaveKey(1)
+        ->and($summaries[1])->toMatchArray([
+            'present_count' => 2,
+            'level_count' => 1,
+            'count_count' => 1,
+            'highest_level' => 'low',
+            'max_count' => 1200,
+            'single' => null,
+        ]);
 });
 
 test('the snapshot engine delegates bacterial states and filters to the raw engine', function () {

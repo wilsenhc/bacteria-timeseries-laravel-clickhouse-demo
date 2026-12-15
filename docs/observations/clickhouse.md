@@ -57,10 +57,10 @@ tables have
 Eloquent models in `App\Models\ClickHouse` extending
 `ClickHouse\Laravel\Eloquent\Model`, which provide the table names and casts.
 Bulk federated loads (`postgresql()` + `INSERT ... SELECT`) and the ClickHouse
-aggregate queries remain raw SQL because they are not Eloquent operations. The
-snapshot engine uses the `LabWeeklySummary` model's table and connection through
-the query builder's `toBase()` path, so it does not hydrate one model per
-summary row.
+lab-map queries remain raw SQL because they are not Eloquent operations. The raw
+and snapshot summary queries use `FORMAT JSONCompact` so ClickHouse returns
+positional rows without repeated column names, and neither hydrates a model per
+row.
 
 ClickHouse remains optional at runtime, but `php artisan migrate` now requires
 the service because its migrations run alongside the PostgreSQL ones.
